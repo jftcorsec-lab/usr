@@ -4,453 +4,56 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>JFTA Core</title>
+<link rel="icon" type="image/png" href="jfic.png">
+<script>
+const SERVER_URL = 'http://localhost:3000/api';
+</script>
 <style>
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
-html, body {
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  background: #000;
-  font-family: 'Courier New', Courier, monospace;
-  color: #00ff41;
-}
-
-#matrix-canvas {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 1;
-  image-rendering: pixelated;
-}
-
-#sphere-canvas {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 2;
-  pointer-events: none;
-  image-rendering: pixelated;
-}
-
-.scanlines {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 3;
-  pointer-events: none;
-  background: repeating-linear-gradient(
-    0deg,
-    rgba(0, 0, 0, 0.25) 0px,
-    rgba(0, 0, 0, 0.25) 1px,
-    transparent 1px,
-    transparent 3px
-  );
-  animation: scanmove 8s linear infinite;
-  will-change: transform;
-}
-
-@keyframes scanmove {
-  0% { transform: translateY(0); }
-  100% { transform: translateY(100px); }
-}
-
-.vignette {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 4;
-  pointer-events: none;
-  background: radial-gradient(ellipse at center, transparent 40%, rgba(0, 0, 0, 0.9) 100%);
-}
-
-.window {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 480px;
-  max-width: 92vw;
-  z-index: 10;
-  background: rgba(0, 10, 5, 0.85);
-  border: 1px solid #00ff41;
-  box-shadow:
-    0 0 15px rgba(0, 255, 65, 0.6),
-    0 0 40px rgba(0, 255, 65, 0.25),
-    inset 0 0 25px rgba(0, 255, 65, 0.08);
-  animation: windowAppear 0.7s ease-out;
-  will-change: transform, opacity;
-}
-
-@keyframes windowAppear {
-  0% {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(0.85);
-  }
-  100% {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
-  }
-}
-
-.titlebar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 12px;
-  border-bottom: 1px solid rgba(0, 255, 65, 0.4);
-  background: rgba(0, 255, 65, 0.05);
-}
-
-.titlebar-text {
-  font-size: 12px;
-  letter-spacing: 2px;
-  color: #00ff41;
-  text-shadow: 0 0 6px #00ff41;
-  text-transform: uppercase;
-}
-
-.window-controls {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
-
-.win-btn {
-  width: 12px;
-  height: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  color: #00ff41;
-  font-size: 14px;
-  line-height: 1;
-  transition: color 0.2s, transform 0.2s;
-  text-shadow: 0 0 5px #00ff41;
-  user-select: none;
-}
-
-.win-btn:hover {
-  color: #7dffb0;
-  transform: scale(1.2);
-}
-
-.window-body {
-  padding: 30px 28px 34px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.stage {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.stage.hidden {
-  display: none;
-}
-
-.brand {
-  font-size: 48px;
-  font-weight: bold;
-  letter-spacing: 6px;
-  color: #00ff41;
-  text-shadow:
-    0 0 6px #00ff41,
-    0 0 14px #00ff41,
-    0 0 28px #00ff41,
-    0 0 60px rgba(0, 255, 65, 0.6);
-  margin-bottom: 8px;
-  animation: neonFlicker 3.5s infinite;
-  text-align: center;
-}
-
-@keyframes neonFlicker {
-  0%, 100% { opacity: 1; }
-  92% { opacity: 1; }
-  93% { opacity: 0.7; }
-  94% { opacity: 1; }
-  96% { opacity: 0.85; }
-  97% { opacity: 1; }
-}
-
-.brand-sub {
-  font-size: 11px;
-  letter-spacing: 2px;
-  color: rgba(0, 255, 65, 0.65);
-  margin-bottom: 28px;
-  text-align: center;
-  text-shadow: 0 0 5px rgba(0, 255, 65, 0.5);
-  line-height: 1.6;
-}
-
-.field {
-  width: 100%;
-  margin-bottom: 18px;
-  position: relative;
-}
-
-.field label {
-  display: block;
-  font-size: 11px;
-  letter-spacing: 3px;
-  color: #00ff41;
-  margin-bottom: 6px;
-  text-transform: uppercase;
-  text-shadow: 0 0 4px rgba(0, 255, 65, 0.7);
-}
-
-.field input {
-  width: 100%;
-  background: rgba(0, 255, 65, 0.04);
-  border: 1px solid rgba(0, 255, 65, 0.45);
-  padding: 10px 12px;
-  color: #00ff41;
-  font-family: 'Courier New', monospace;
-  font-size: 14px;
-  letter-spacing: 1px;
-  outline: none;
-  transition: border-color 0.25s, box-shadow 0.25s, background 0.25s;
-  box-shadow: inset 0 0 8px rgba(0, 255, 65, 0.08);
-}
-
-.field input::placeholder {
-  color: rgba(0, 255, 65, 0.3);
-}
-
-.field input:focus {
-  border-color: #00ff41;
-  box-shadow:
-    0 0 10px rgba(0, 255, 65, 0.5),
-    inset 0 0 12px rgba(0, 255, 65, 0.15);
-  background: rgba(0, 255, 65, 0.08);
-}
-
-.field input:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.access-btn {
-  width: 100%;
-  margin-top: 10px;
-  padding: 12px;
-  background: transparent;
-  border: 1px solid #00ff41;
-  color: #00ff41;
-  font-family: 'Courier New', monospace;
-  font-size: 14px;
-  letter-spacing: 4px;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: background 0.25s, box-shadow 0.25s, letter-spacing 0.25s;
-  text-shadow: 0 0 6px #00ff41;
-  box-shadow:
-    0 0 8px rgba(0, 255, 65, 0.4),
-    inset 0 0 10px rgba(0, 255, 65, 0.08);
-}
-
-.access-btn:hover {
-  background: rgba(0, 255, 65, 0.12);
-  box-shadow:
-    0 0 18px rgba(0, 255, 65, 0.7),
-    inset 0 0 18px rgba(0, 255, 65, 0.2);
-  letter-spacing: 6px;
-}
-
-.access-btn:active {
-  transform: scale(0.98);
-}
-
-.access-btn:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.login-status {
-  display: none;
-  width: 100%;
-  margin-top: 22px;
-  text-align: center;
-  font-size: 13px;
-  letter-spacing: 2px;
-  color: #00ff41;
-  text-shadow: 0 0 8px #00ff41;
-}
-
-.login-status.active {
-  display: block;
-}
-
-.login-status .dots {
-  display: inline-block;
-  min-width: 26px;
-  text-align: left;
-  color: #7dffb0;
-}
-
-.login-status .status-label {
-  display: block;
-  margin-bottom: 6px;
-  font-size: 11px;
-  letter-spacing: 3px;
-  color: rgba(0, 255, 65, 0.75);
-  text-transform: uppercase;
-}
-
-.progress-bar {
-  width: 100%;
-  height: 3px;
-  margin-top: 14px;
-  background: rgba(0, 255, 65, 0.12);
-  overflow: hidden;
-  position: relative;
-}
-
-.progress-bar::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -40%;
-  width: 40%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, #00ff41, transparent);
-  animation: progressSlide 1.2s linear infinite;
-  will-change: transform;
-}
-
-@keyframes progressSlide {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(350%); }
-}
-
-.verify-title {
-  font-size: 22px;
-  font-weight: bold;
-  letter-spacing: 4px;
-  color: #00ff41;
-  text-shadow:
-    0 0 6px #00ff41,
-    0 0 16px #00ff41,
-    0 0 32px rgba(0, 255, 65, 0.6);
-  margin-bottom: 8px;
-  text-align: center;
-  text-transform: uppercase;
-}
-
-.verify-sub {
-  font-size: 11px;
-  letter-spacing: 2px;
-  color: rgba(0, 255, 65, 0.65);
-  margin-bottom: 26px;
-  text-align: center;
-  line-height: 1.6;
-  text-shadow: 0 0 5px rgba(0, 255, 65, 0.5);
-}
-
-.code-boxes {
-  display: flex;
-  gap: 10px;
-  justify-content: center;
-  margin-bottom: 24px;
-}
-
-.code-box {
-  width: 52px;
-  height: 62px;
-  background: rgba(0, 255, 65, 0.05);
-  border: 1px solid rgba(0, 255, 65, 0.55);
-  color: #00ff41;
-  font-family: 'Courier New', monospace;
-  font-size: 26px;
-  font-weight: bold;
-  text-align: center;
-  text-transform: uppercase;
-  outline: none;
-  box-shadow:
-    0 0 8px rgba(0, 255, 65, 0.35),
-    inset 0 0 10px rgba(0, 255, 65, 0.1);
-  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
-  text-shadow: 0 0 8px #00ff41;
-}
-
-.code-box:focus {
-  border-color: #00ff41;
-  background: rgba(0, 255, 65, 0.1);
-  box-shadow:
-    0 0 16px rgba(0, 255, 65, 0.8),
-    inset 0 0 16px rgba(0, 255, 65, 0.2);
-}
-
-.verify-btn {
-  width: 100%;
-  padding: 12px;
-  background: transparent;
-  border: 1px solid #00ff41;
-  color: #00ff41;
-  font-family: 'Courier New', monospace;
-  font-size: 14px;
-  letter-spacing: 4px;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: background 0.25s, box-shadow 0.25s, letter-spacing 0.25s;
-  text-shadow: 0 0 6px #00ff41;
-  box-shadow:
-    0 0 8px rgba(0, 255, 65, 0.4),
-    inset 0 0 10px rgba(0, 255, 65, 0.08);
-}
-
-.verify-btn:hover {
-  background: rgba(0, 255, 65, 0.12);
-  box-shadow:
-    0 0 18px rgba(0, 255, 65, 0.7),
-    inset 0 0 18px rgba(0, 255, 65, 0.2);
-  letter-spacing: 6px;
-}
-
-.verify-btn:active {
-  transform: scale(0.98);
-}
-
-.verify-btn:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.credit {
-  position: fixed;
-  bottom: 14px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 10;
-  font-size: 11px;
-  letter-spacing: 2px;
-  color: rgba(0, 255, 65, 0.55);
-  text-shadow: 0 0 5px rgba(0, 255, 65, 0.45);
-  text-transform: uppercase;
-  pointer-events: none;
-  user-select: none;
-}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Courier New',Courier,monospace;color:#00ff41}
+#matrix-canvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:1;image-rendering:pixelated}
+#sphere-canvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:2;pointer-events:none;image-rendering:pixelated}
+.scanlines{position:fixed;inset:0;z-index:3;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.25) 0,rgba(0,0,0,.25) 1px,transparent 1px,transparent 3px);animation:scanmove 8s linear infinite;will-change:transform}
+@keyframes scanmove{0%{transform:translateY(0)}100%{transform:translateY(100px)}}
+.vignette{position:fixed;inset:0;z-index:4;pointer-events:none;background:radial-gradient(ellipse at center,transparent 35%,rgba(0,0,0,.92) 100%)}
+.window{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:480px;max-width:92vw;z-index:10;background:rgba(0,10,5,.85);border:1px solid #00ff41;box-shadow:0 0 15px rgba(0,255,65,.6),0 0 40px rgba(0,255,65,.25),inset 0 0 25px rgba(0,255,65,.08);animation:winIn .6s ease-out}
+@keyframes winIn{0%{opacity:0;transform:translate(-50%,-50%) scale(.88)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+.titlebar{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid rgba(0,255,65,.4);background:rgba(0,255,65,.05)}
+.titlebar-text{font-size:12px;letter-spacing:2px;color:#00ff41;text-shadow:0 0 6px #00ff41;text-transform:uppercase}
+.window-controls{display:flex;gap:12px}
+.win-btn{width:12px;height:12px;display:flex;align-items:center;justify-content:center;color:#00ff41;font-size:14px;text-shadow:0 0 5px #00ff41;user-select:none}
+.window-body{padding:28px 26px 30px;display:flex;flex-direction:column;align-items:center}
+.stage{width:100%;display:flex;flex-direction:column;align-items:center}
+.stage.hidden{display:none}
+.brand{font-size:46px;font-weight:bold;letter-spacing:6px;color:#00ff41;text-shadow:0 0 6px #00ff41,0 0 14px #00ff41,0 0 28px #00ff41,0 0 60px rgba(0,255,65,.6);margin-bottom:6px;text-align:center;animation:neonFlicker 3.5s infinite}
+@keyframes neonFlicker{0%,100%{opacity:1}92%{opacity:1}93%{opacity:.7}94%{opacity:1}96%{opacity:.85}97%{opacity:1}}
+.brand-sub{font-size:11px;letter-spacing:2px;color:rgba(0,255,65,.65);margin-bottom:24px;text-align:center;line-height:1.6}
+.field{width:100%;margin-bottom:16px}
+.field label{display:block;font-size:11px;letter-spacing:3px;color:#00ff41;margin-bottom:6px;text-transform:uppercase;text-shadow:0 0 4px rgba(0,255,65,.7)}
+.field input{width:100%;background:rgba(0,255,65,.04);border:1px solid rgba(0,255,65,.45);padding:10px 12px;color:#00ff41;font-family:'Courier New',monospace;font-size:14px;letter-spacing:1px;outline:none;box-shadow:inset 0 0 8px rgba(0,255,65,.08);transition:border-color .25s,box-shadow .25s}
+.field input::placeholder{color:rgba(0,255,65,.3)}
+.field input:focus{border-color:#00ff41;box-shadow:0 0 10px rgba(0,255,65,.5),inset 0 0 12px rgba(0,255,65,.15);background:rgba(0,255,65,.08)}
+.field input:disabled{opacity:.4}
+.access-btn{width:100%;margin-top:6px;padding:12px;background:transparent;border:1px solid #00ff41;color:#00ff41;font-family:'Courier New',monospace;font-size:14px;letter-spacing:4px;text-transform:uppercase;cursor:pointer;text-shadow:0 0 6px #00ff41;box-shadow:0 0 8px rgba(0,255,65,.4),inset 0 0 10px rgba(0,255,65,.08);transition:all .25s}
+.access-btn:hover{background:rgba(0,255,65,.12);box-shadow:0 0 18px rgba(0,255,65,.7),inset 0 0 18px rgba(0,255,65,.2);letter-spacing:6px}
+.access-btn:disabled{opacity:.6;cursor:not-allowed}
+.login-status{display:none;width:100%;margin-top:18px;text-align:center;font-size:13px;letter-spacing:2px;color:#00ff41;text-shadow:0 0 8px #00ff41}
+.login-status.active{display:block}
+.status-label{display:block;margin-bottom:6px;font-size:11px;letter-spacing:3px;color:rgba(0,255,65,.75);text-transform:uppercase}
+.progress-bar{width:100%;height:3px;margin-top:12px;background:rgba(0,255,65,.12);overflow:hidden;position:relative}
+.progress-bar::after{content:'';position:absolute;top:0;left:-40%;width:40%;height:100%;background:linear-gradient(90deg,transparent,#00ff41,transparent);animation:prog 1.2s linear infinite}
+@keyframes prog{0%{transform:translateX(0)}100%{transform:translateX(350%)}}
+.verify-title{font-size:21px;letter-spacing:4px;text-transform:uppercase;color:#00ff41;text-shadow:0 0 6px #00ff41,0 0 16px #00ff41,0 0 32px rgba(0,255,65,.6);margin-bottom:8px;text-align:center}
+.verify-sub{font-size:11px;letter-spacing:2px;color:rgba(0,255,65,.65);margin-bottom:22px;text-align:center;line-height:1.6}
+.code-boxes{display:flex;gap:10px;justify-content:center;margin-bottom:20px}
+.code-box{width:50px;height:60px;background:rgba(0,255,65,.05);border:1px solid rgba(0,255,65,.55);color:#00ff41;font-family:'Courier New',monospace;font-size:25px;font-weight:bold;text-align:center;text-transform:uppercase;outline:none;box-shadow:0 0 8px rgba(0,255,65,.35),inset 0 0 10px rgba(0,255,65,.1);text-shadow:0 0 8px #00ff41}
+.code-box:focus{border-color:#00ff41;background:rgba(0,255,65,.1);box-shadow:0 0 16px rgba(0,255,65,.8),inset 0 0 16px rgba(0,255,65,.2)}
+.err-msg{min-height:16px;font-size:11px;letter-spacing:2px;color:#ff4d4d;text-shadow:0 0 6px #ff4d4d;text-transform:uppercase;margin-top:8px;text-align:center}
+.credit{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:10;font-size:10px;letter-spacing:2px;color:rgba(0,255,65,.5);text-transform:uppercase;pointer-events:none;white-space:nowrap}
+@media(max-width:560px){.brand{font-size:34px;letter-spacing:4px}.code-box{width:42px;height:52px;font-size:20px}.credit{display:none}}
 </style>
 </head>
 <body>
-
 <canvas id="matrix-canvas"></canvas>
 <canvas id="sphere-canvas"></canvas>
 <div class="scanlines"></div>
@@ -460,352 +63,130 @@ html, body {
   <div class="titlebar">
     <div class="titlebar-text">JFTA_CORE.exe</div>
     <div class="window-controls">
-      <div class="win-btn" data-action="minimize">&#x2013;</div>
-      <div class="win-btn" data-action="maximize">&#x25A1;</div>
-      <div class="win-btn" data-action="close">&#x2715;</div>
+      <div class="win-btn">&#x2013;</div>
+      <div class="win-btn">&#x25A1;</div>
+      <div class="win-btn">&#x2715;</div>
     </div>
   </div>
   <div class="window-body">
-
     <div class="stage" id="stage-login">
       <div class="brand">JFTA Core</div>
       <div class="brand-sub">Private Panel on Cybersecurity<br>and Fraud Prevention</div>
-
       <div class="field">
         <label for="username">username</label>
         <input id="username" type="text" placeholder="enter username" autocomplete="off" spellcheck="false">
       </div>
-
       <div class="field">
         <label for="passkey">passkey</label>
         <input id="passkey" type="password" placeholder="enter passkey" autocomplete="off">
       </div>
-
       <button class="access-btn" id="access-btn">access</button>
-
       <div class="login-status" id="login-status">
         <span class="status-label">authenticating</span>
-        <span class="dots" id="dots">...</span>
+        <span id="dots">...</span>
         <div class="progress-bar"></div>
       </div>
+      <div class="err-msg" id="err1"></div>
     </div>
 
-    <div class="stage hidden" id="stage-verify">
+    <div class="stage hidden" id="stage-v1">
       <div class="verify-title">Verification</div>
       <div class="verify-sub">enter the code sent to your email</div>
-
-      <div class="code-boxes" id="code-boxes">
-        <input class="code-box" type="text" maxlength="1" inputmode="text" autocomplete="off" spellcheck="false">
-        <input class="code-box" type="text" maxlength="1" inputmode="text" autocomplete="off" spellcheck="false">
-        <input class="code-box" type="text" maxlength="1" inputmode="text" autocomplete="off" spellcheck="false">
-        <input class="code-box" type="text" maxlength="1" inputmode="text" autocomplete="off" spellcheck="false">
-        <input class="code-box" type="text" maxlength="1" inputmode="text" autocomplete="off" spellcheck="false">
+      <div class="code-boxes" id="boxes1">
+        <input class="code-box" maxlength="1" inputmode="numeric">
+        <input class="code-box" maxlength="1" inputmode="numeric">
+        <input class="code-box" maxlength="1" inputmode="numeric">
+        <input class="code-box" maxlength="1" inputmode="numeric">
+        <input class="code-box" maxlength="1" inputmode="numeric">
       </div>
-
-      <button class="verify-btn" id="verify-btn">verify</button>
+      <button class="access-btn" id="v1-btn">verify</button>
+      <div class="err-msg" id="err2"></div>
     </div>
 
+    <div class="stage hidden" id="stage-v2">
+      <div class="verify-title">Second Verification</div>
+      <div class="verify-sub">enter the 6-digit code sent to your email</div>
+      <div class="code-boxes" id="boxes2">
+        <input class="code-box" maxlength="1" inputmode="numeric">
+        <input class="code-box" maxlength="1" inputmode="numeric">
+        <input class="code-box" maxlength="1" inputmode="numeric">
+        <input class="code-box" maxlength="1" inputmode="numeric">
+        <input class="code-box" maxlength="1" inputmode="numeric">
+        <input class="code-box" maxlength="1" inputmode="numeric">
+      </div>
+      <button class="access-btn" id="v2-btn">verify</button>
+      <div class="err-msg" id="err3"></div>
+    </div>
   </div>
 </div>
 
 <div class="credit">website by dani _danyal hatami</div>
 
 <script>
-(function () {
-  const matrixCanvas = document.getElementById('matrix-canvas');
-  const matrixCtx = matrixCanvas.getContext('2d', { alpha: false });
+(function(){
+function api(body){return fetch(SERVER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>r.json())}
 
-  const fontSize = 16;
-  const chars = '01ABCDEFGHIJKLMNOPQRSTUVWXYZ#$%&@*+=-<>/\\|';
-  const fontStr = fontSize + 'px monospace';
-  const matrixScale = 0.5;
+const mc=document.getElementById('matrix-canvas'),mx=mc.getContext('2d',{alpha:false});
+const sc=document.getElementById('sphere-canvas'),sx=sc.getContext('2d');
+const fs=16,chars='01ABCDEFGHIJKLMNOPQRSTUVWXYZ#$%&@*+=-<>/\\|',fontStr=fs+'px monospace',mScale=.5,sScale=.5;
+let mW,mH,cols,drops=[],sW,sH,scx,scy,sr,ang=0,run=true,mAcc=0,sAcc=0,last=0;
+const pts=[];for(let r=0;r<6;r++){const lat=-Math.PI/2+(Math.PI/7)*(r+1),rr=Math.cos(lat),ry=Math.sin(lat);for(let i=0;i<28;i++){const lon=(Math.PI*2/28)*i;pts.push({x:Math.cos(lon)*rr,y:ry,z:Math.sin(lon)*rr})}}
+for(let i=0;i<16;i++){const lon=(Math.PI*2/16)*i;pts.push({x:Math.cos(lon)*.02,y:-1,z:Math.sin(lon)*.02});pts.push({x:Math.cos(lon)*.02,y:1,z:Math.sin(lon)*.02})}
+function rm(){mW=Math.floor(innerWidth*mScale);mH=Math.floor(innerHeight*mScale);mc.width=mW;mc.height=mH;cols=Math.floor(mW/fs)+1;drops=new Array(cols);for(let i=0;i<cols;i++)drops[i]=Math.random()*-50;mx.fillStyle='#000';mx.fillRect(0,0,mW,mH);mx.font=fontStr;mx.textBaseline='top'}
+function dm(){mx.fillStyle='rgba(0,0,0,.1)';mx.fillRect(0,0,mW,mH);mx.fillStyle='#00ff41';for(let i=0;i<cols;i++){const x=i*fs,y=drops[i]*fs,ch=chars[(Math.random()*chars.length)|0];mx.fillText(ch,x,y);if(y>mH&&Math.random()>.975)drops[i]=0;else drops[i]+=.65}}
+function rs(){sW=Math.floor(innerWidth*sScale);sH=Math.floor(innerHeight*sScale);sc.width=sW;sc.height=sH;scx=sW/2;scy=sH/2;sr=Math.min(sW,sH)*.72;sx.clearRect(0,0,sW,sH)}
+function ds(){sx.clearRect(0,0,sW,sH);const c=Math.cos(ang),s=Math.sin(ang);for(let i=0;i<pts.length;i++){const p=pts[i],rx=p.x*c-p.z*s,rz=p.x*s+p.z*c,d=(rz+1)/2,x=scx+rx*sr,y=scy-p.y*sr;sx.fillStyle=d<.25?'rgba(0,255,65,.2)':d<.6?'rgba(0,255,65,.55)':'rgba(0,255,65,.95)';const sz=3*(.5+d*.7);sx.fillRect(x-sz/2,y-sz/2,sz,sz)}}
+function loop(n){if(!run)return;if(!last)last=n;const dt=n-last;last=n;mAcc+=dt;sAcc+=dt;if(mAcc>=1000/18){mAcc%=1000/18;dm()}if(sAcc>=1000/20){sAcc%=1000/20;ang+=.014;ds()}requestAnimationFrame(loop)}
+let rt=null;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{rm();rs();ds()},150)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)run=false;else{run=true;last=0;requestAnimationFrame(loop)}});
+rm();rs();ds();requestAnimationFrame(loop);
 
-  let mW = 0;
-  let mH = 0;
-  let columns = 0;
-  let drops = [];
+const stageL=document.getElementById('stage-login'),stage1=document.getElementById('stage-v1'),stage2=document.getElementById('stage-v2');
+const userIn=document.getElementById('username'),passIn=document.getElementById('passkey'),accBtn=document.getElementById('access-btn'),loginSt=document.getElementById('login-status'),dotsEl=document.getElementById('dots');
+const err1=document.getElementById('err1'),err2=document.getElementById('err2'),err3=document.getElementById('err3');
+const v1Btn=document.getElementById('v1-btn'),v2Btn=document.getElementById('v2-btn');
+let dotsInt=null,dc=0,loginName='';
+function showStage(st){stageL.classList.add('hidden');stage1.classList.add('hidden');stage2.classList.add('hidden');st.classList.remove('hidden')}
+function bindBoxes(id){const b=Array.from(document.querySelectorAll('#'+id+' .code-box'));b.forEach((box,i)=>{box.oninput=e=>{if(e.target.value.length>1)e.target.value=e.target.value.slice(-1);e.target.value=e.target.value.replace(/[^0-9]/g,'');if(e.target.value&&i<b.length-1)b[i+1].focus()};box.onkeydown=e=>{if(e.key==='Backspace'&&!e.target.value&&i>0)b[i-1].focus()}});return b}
+const b1=bindBoxes('boxes1'),b2=bindBoxes('boxes2');
+function saveAuth(d){localStorage.setItem('jfta_usrhash',d.usrhash);localStorage.setItem('jfta_user_group',d.group||'');localStorage.setItem('jfta_user_name',d.name||loginName);localStorage.setItem('jfta_user_id',d.id||'');if(d.notification)localStorage.setItem('jfta_notification',JSON.stringify(d.notification));else localStorage.removeItem('jfta_notification')}
 
-  function resizeMatrix() {
-    mW = Math.floor(window.innerWidth * matrixScale);
-    mH = Math.floor(window.innerHeight * matrixScale);
-    matrixCanvas.width = mW;
-    matrixCanvas.height = mH;
-    columns = Math.floor(mW / fontSize) + 1;
-    drops = new Array(columns);
-    for (let i = 0; i < columns; i++) {
-      drops[i] = Math.random() * -50;
-    }
-    matrixCtx.fillStyle = '#000';
-    matrixCtx.fillRect(0, 0, mW, mH);
-    matrixCtx.font = fontStr;
-    matrixCtx.textBaseline = 'top';
-  }
+const existingHash=localStorage.getItem('jfta_usrhash');
+if(existingHash){api({action:'verify_hash',usrhash:existingHash}).then(d=>{if(d&&d.ok){saveAuth(d);location.href='pnl.html'}}).catch(()=>{})}
 
-  function drawMatrix() {
-    matrixCtx.fillStyle = 'rgba(0, 0, 0, 0.1)';
-    matrixCtx.fillRect(0, 0, mW, mH);
-    matrixCtx.fillStyle = '#00ff41';
+accBtn.onclick=()=>{
+  const name=userIn.value.trim(),seccode=passIn.value;
+  if(!name||!seccode){err1.textContent='missing fields';return}
+  err1.textContent='';loginName=name;
+  accBtn.disabled=true;accBtn.textContent='accessing...';loginSt.classList.add('active');dc=0;dotsEl.textContent='';dotsInt=setInterval(()=>{dc=(dc+1)%4;dotsEl.textContent='.'.repeat(dc)},350);
+  api({action:'login',name,seccode}).then(d=>{
+    clearInterval(dotsInt);loginSt.classList.remove('active');
+    if(!d.ok){accBtn.disabled=false;accBtn.textContent='access';err1.textContent=d.message||'login failed';return}
+    showStage(stage1);b1[0].focus();
+  }).catch(()=>{clearInterval(dotsInt);loginSt.classList.remove('active');accBtn.disabled=false;accBtn.textContent='access';err1.textContent='server unreachable'});
+};
 
-    for (let i = 0; i < columns; i++) {
-      const x = i * fontSize;
-      const y = drops[i] * fontSize;
-      const ch = chars[(Math.random() * chars.length) | 0];
-      matrixCtx.fillText(ch, x, y);
-      if (y > mH && Math.random() > 0.975) {
-        drops[i] = 0;
-      } else {
-        drops[i] += 0.65;
-      }
-    }
-  }
+v1Btn.onclick=()=>{
+  const code=b1.map(x=>x.value).join('');
+  if(code.length<5){err2.textContent='enter 5 digits';return}
+  err2.textContent='';v1Btn.disabled=true;v1Btn.textContent='verifying...';
+  api({action:'verify_code',name:loginName,code}).then(d=>{
+    if(!d.ok){err2.textContent=d.message||'invalid code';b1.forEach(x=>x.value='');v1Btn.disabled=false;v1Btn.textContent='verify';return}
+    if(d.message==='second_code_sent'){showStage(stage2);b2[0].focus();return}
+    if(d.message==='logged_in'){saveAuth(d);location.href='pnl.html'}
+  }).catch(()=>{err2.textContent='server unreachable';v1Btn.disabled=false;v1Btn.textContent='verify'});
+};
 
-  const sphereCanvas = document.getElementById('sphere-canvas');
-  const sphereCtx = sphereCanvas.getContext('2d');
-  const sphereScale = 0.5;
-
-  let sW = 0;
-  let sH = 0;
-  let sphereCX = 0;
-  let sphereCY = 0;
-  let sphereR = 0;
-  let sphereAngle = 0;
-
-  const ringCount = 6;
-  const pointsPerRing = 28;
-  const pointSize = 3;
-  const points = [];
-
-  function buildPoints() {
-    points.length = 0;
-    for (let r = 0; r < ringCount; r++) {
-      const lat = -Math.PI / 2 + (Math.PI / (ringCount + 1)) * (r + 1);
-      const ringRadius = Math.cos(lat);
-      const ringY = Math.sin(lat);
-      for (let i = 0; i < pointsPerRing; i++) {
-        const lon = (Math.PI * 2 / pointsPerRing) * i;
-        points.push({
-          x: Math.cos(lon) * ringRadius,
-          y: ringY,
-          z: Math.sin(lon) * ringRadius
-        });
-      }
-    }
-    const poleCount = 16;
-    for (let i = 0; i < poleCount; i++) {
-      const lon = (Math.PI * 2 / poleCount) * i;
-      points.push({ x: Math.cos(lon) * 0.02, y: -1, z: Math.sin(lon) * 0.02 });
-      points.push({ x: Math.cos(lon) * 0.02, y: 1, z: Math.sin(lon) * 0.02 });
-    }
-  }
-
-  function resizeSphere() {
-    sW = Math.floor(window.innerWidth * sphereScale);
-    sH = Math.floor(window.innerHeight * sphereScale);
-    sphereCanvas.width = sW;
-    sphereCanvas.height = sH;
-    sphereCX = sW / 2;
-    sphereCY = sH / 2;
-    sphereR = Math.min(sW, sH) * 0.72;
-    sphereCtx.clearRect(0, 0, sW, sH);
-  }
-
-  function drawSphere() {
-    sphereCtx.clearRect(0, 0, sW, sH);
-
-    const cosA = Math.cos(sphereAngle);
-    const sinA = Math.sin(sphereAngle);
-    const cx = sphereCX;
-    const cy = sphereCY;
-    const R = sphereR;
-
-    for (let i = 0; i < points.length; i++) {
-      const p = points[i];
-      const rx = p.x * cosA - p.z * sinA;
-      const rz = p.x * sinA + p.z * cosA;
-      const depth = (rz + 1) / 2;
-      const screenX = cx + rx * R;
-      const screenY = cy - p.y * R;
-
-      if (depth < 0.25) {
-        sphereCtx.fillStyle = 'rgba(0, 255, 65, 0.2)';
-      } else if (depth < 0.6) {
-        sphereCtx.fillStyle = 'rgba(0, 255, 65, 0.55)';
-      } else {
-        sphereCtx.fillStyle = 'rgba(0, 255, 65, 0.95)';
-      }
-
-      const size = pointSize * (0.5 + depth * 0.7);
-      sphereCtx.fillRect(screenX - size / 2, screenY - size / 2, size, size);
-    }
-  }
-
-  let matrixAcc = 0;
-  let sphereAcc = 0;
-  let lastTime = 0;
-  const matrixStep = 1000 / 18;
-  const sphereStep = 1000 / 20;
-  let running = true;
-
-  function loop(now) {
-    if (!running) return;
-    if (!lastTime) lastTime = now;
-    const delta = now - lastTime;
-    lastTime = now;
-
-    matrixAcc += delta;
-    sphereAcc += delta;
-
-    if (matrixAcc >= matrixStep) {
-      matrixAcc = matrixAcc % matrixStep;
-      drawMatrix();
-    }
-
-    if (sphereAcc >= sphereStep) {
-      sphereAcc = sphereAcc % sphereStep;
-      sphereAngle += 0.014;
-      drawSphere();
-    }
-
-    requestAnimationFrame(loop);
-  }
-
-  let resizeTimer = null;
-  window.addEventListener('resize', () => {
-    if (resizeTimer) clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => {
-      resizeMatrix();
-      resizeSphere();
-      drawSphere();
-    }, 150);
-  });
-
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      running = false;
-    } else {
-      running = true;
-      lastTime = 0;
-      requestAnimationFrame(loop);
-    }
-  });
-
-  buildPoints();
-  resizeMatrix();
-  resizeSphere();
-  drawSphere();
-  requestAnimationFrame(loop);
-
-  const stageLogin = document.getElementById('stage-login');
-  const stageVerify = document.getElementById('stage-verify');
-  const accessBtn = document.getElementById('access-btn');
-  const loginStatus = document.getElementById('login-status');
-  const dotsEl = document.getElementById('dots');
-  const usernameInput = document.getElementById('username');
-  const passkeyInput = document.getElementById('passkey');
-  const windowEl = document.querySelector('.window');
-  const codeBoxes = Array.from(document.querySelectorAll('.code-box'));
-  const verifyBtn = document.getElementById('verify-btn');
-
-  let dotsInterval = null;
-  let dotsCount = 0;
-
-  function animateDots() {
-    dotsCount = (dotsCount + 1) % 4;
-    dotsEl.textContent = '.'.repeat(dotsCount);
-  }
-
-  function showVerifyStage() {
-    stageLogin.classList.add('hidden');
-    stageVerify.classList.remove('hidden');
-    codeBoxes[0].focus();
-  }
-
-  accessBtn.addEventListener('click', () => {
-    accessBtn.disabled = true;
-    accessBtn.textContent = 'accessing...';
-    usernameInput.disabled = true;
-    passkeyInput.disabled = true;
-    loginStatus.classList.add('active');
-    dotsCount = 0;
-    dotsEl.textContent = '';
-    dotsInterval = setInterval(animateDots, 350);
-
-    setTimeout(() => {
-      clearInterval(dotsInterval);
-      dotsInterval = null;
-      showVerifyStage();
-    }, 2600);
-  });
-
-  codeBoxes.forEach((box, index) => {
-    box.addEventListener('input', (e) => {
-      const value = e.target.value;
-      if (value.length > 1) {
-        e.target.value = value.charAt(value.length - 1);
-      }
-      e.target.value = e.target.value.toUpperCase();
-      if (e.target.value && index < codeBoxes.length - 1) {
-        codeBoxes[index + 1].focus();
-      }
-    });
-
-    box.addEventListener('keydown', (e) => {
-      if (e.key === 'Backspace' && !e.target.value && index > 0) {
-        codeBoxes[index - 1].focus();
-      } else if (e.key === 'ArrowLeft' && index > 0) {
-        codeBoxes[index - 1].focus();
-      } else if (e.key === 'ArrowRight' && index < codeBoxes.length - 1) {
-        codeBoxes[index + 1].focus();
-      }
-    });
-
-    box.addEventListener('paste', (e) => {
-      e.preventDefault();
-      const text = (e.clipboardData || window.clipboardData).getData('text');
-      const clean = text.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 5);
-      for (let i = 0; i < clean.length; i++) {
-        codeBoxes[i].value = clean[i];
-      }
-      const nextIndex = Math.min(clean.length, codeBoxes.length - 1);
-      codeBoxes[nextIndex].focus();
-    });
-  });
-
-  verifyBtn.addEventListener('click', () => {
-    verifyBtn.disabled = true;
-    verifyBtn.textContent = 'verifying...';
-  });
-
-  document.querySelectorAll('.win-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const action = btn.getAttribute('data-action');
-      if (action === 'minimize') {
-        windowEl.style.transform = 'translate(-50%, 200%) scale(0.5)';
-        setTimeout(() => {
-          windowEl.style.transform = 'translate(-50%, -50%) scale(1)';
-        }, 500);
-      } else if (action === 'maximize') {
-        if (windowEl.dataset.maximized === 'true') {
-          windowEl.style.width = '480px';
-          windowEl.style.height = '';
-          windowEl.style.maxWidth = '92vw';
-          windowEl.dataset.maximized = 'false';
-        } else {
-          windowEl.style.width = '100vw';
-          windowEl.style.height = '100vh';
-          windowEl.style.maxWidth = '100vw';
-          windowEl.dataset.maximized = 'true';
-        }
-      }
-    });
-  });
-
-  window.addEventListener('beforeunload', () => {
-    if (dotsInterval) clearInterval(dotsInterval);
-    if (resizeTimer) clearTimeout(resizeTimer);
-  });
+v2Btn.onclick=()=>{
+  const code=b2.map(x=>x.value).join('');
+  if(code.length<6){err3.textContent='enter 6 digits';return}
+  err3.textContent='';v2Btn.disabled=true;v2Btn.textContent='verifying...';
+  api({action:'verify_code',name:loginName,code}).then(d=>{
+    if(!d.ok){err3.textContent=d.message||'invalid code';b2.forEach(x=>x.value='');v2Btn.disabled=false;v2Btn.textContent='verify';return}
+    if(d.message==='logged_in'){saveAuth(d);location.href='pnl.html'}
+  }).catch(()=>{err3.textContent='server unreachable';v2Btn.disabled=false;v2Btn.textContent='verify'});
+};
 })();
 </script>
-
 </body>
 </html>

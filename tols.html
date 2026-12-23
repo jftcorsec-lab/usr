@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JFTA Core — Tools</title>
+<link rel="icon" type="image/png" href="jfic.png">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Courier New',Courier,monospace;color:#00ff41}
+.scanlines{position:fixed;inset:0;z-index:3;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.25) 0,rgba(0,0,0,.25) 1px,transparent 1px,transparent 3px);animation:scanmove 8s linear infinite}
+@keyframes scanmove{0%{transform:translateY(0)}100%{transform:translateY(100px)}}
+.vignette{position:fixed;inset:0;z-index:4;pointer-events:none;background:radial-gradient(ellipse at center,transparent 35%,rgba(0,0,0,.92) 100%)}
+.window{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:920px;max-width:96vw;height:84vh;max-height:92vh;z-index:10;background:rgba(0,10,5,.92);border:1px solid #00ff41;box-shadow:0 0 15px rgba(0,255,65,.6),0 0 40px rgba(0,255,65,.25),inset 0 0 25px rgba(0,255,65,.08);display:flex;flex-direction:column;animation:winIn .5s ease-out}
+@keyframes winIn{0%{opacity:0;transform:translate(-50%,-50%) scale(.9)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+.titlebar{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid rgba(0,255,65,.4);background:rgba(0,255,65,.05);flex-shrink:0}
+.titlebar-text{font-size:12px;letter-spacing:2px;color:#00ff41;text-shadow:0 0 6px #00ff41;text-transform:uppercase}
+.window-controls{display:flex;gap:12px}.win-btn{width:12px;height:12px;display:flex;align-items:center;justify-content:center;color:#00ff41;font-size:14px}
+.toolbar{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid rgba(0,255,65,.3);background:rgba(0,255,65,.03);flex-shrink:0;gap:12px}
+.toolbar-title{font-size:22px;letter-spacing:7px;text-transform:uppercase;color:#00ff41;text-shadow:0 0 6px #00ff41,0 0 16px #00ff41,0 0 32px rgba(0,255,65,.6)}
+.back-btn{padding:9px 18px;background:rgba(0,255,65,.07);border:1px solid #00ff41;color:#00ff41;font-family:'Courier New',monospace;font-size:12px;letter-spacing:3px;text-transform:uppercase;cursor:pointer;text-shadow:0 0 6px #00ff41;box-shadow:0 0 10px rgba(0,255,65,.35),inset 0 0 12px rgba(0,255,65,.1)}
+.back-btn:hover{background:rgba(0,255,65,.18);letter-spacing:5px}
+.window-body{flex:1;padding:18px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#00ff41 transparent}
+.tools-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.tool-card{border:1px solid rgba(0,255,65,.5);background:rgba(0,255,65,.04);box-shadow:0 0 8px rgba(0,255,65,.25),inset 0 0 14px rgba(0,255,65,.06);padding:8px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;transition:all .2s;aspect-ratio:3/4;overflow:hidden;max-width:190px;width:100%;justify-self:center}
+.tool-card:hover{background:rgba(0,255,65,.1);border-color:#00ff41;box-shadow:0 0 20px rgba(0,255,65,.7),inset 0 0 20px rgba(0,255,65,.15);transform:translateY(-2px)}
+.tool-image-wrap{width:100%;aspect-ratio:1/1;border:1px solid rgba(0,255,65,.45);background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.tool-image{width:100%;height:100%;object-fit:cover;display:block}
+.tool-name{width:100%;text-align:center;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:#00ff41;text-shadow:0 0 6px #00ff41;padding:3px 2px;border-top:1px solid rgba(0,255,65,.3);word-break:break-word;line-height:1.3}
+.empty-state{grid-column:1/-1;text-align:center;padding:60px 20px;font-size:13px;letter-spacing:3px;text-transform:uppercase;color:rgba(0,255,65,.65)}
+.error-state{grid-column:1/-1;text-align:center;padding:60px 20px;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:rgba(0,255,65,.75);line-height:1.8}
+.credit{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);z-index:10;font-size:10px;letter-spacing:2px;color:rgba(0,255,65,.5);text-transform:uppercase;pointer-events:none;white-space:nowrap}
+@media(max-width:900px){.tools-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:700px){.window{width:96vw;height:88vh}.toolbar-title{font-size:18px;letter-spacing:5px}.back-btn{padding:8px 14px;font-size:11px}.tools-grid{grid-template-columns:repeat(2,1fr);gap:10px}.tool-name{font-size:9px}.credit{display:none}}
+</style>
+</head>
+<body>
+<div class="scanlines"></div>
+<div class="vignette"></div>
+<div class="window">
+  <div class="titlebar">
+    <div class="titlebar-text">TOOLS.exe</div>
+    <div class="window-controls"><div class="win-btn">&#x2013;</div><div class="win-btn">&#x25A1;</div><div class="win-btn">&#x2715;</div></div>
+  </div>
+  <div class="toolbar">
+    <div class="toolbar-title">tools</div>
+    <button class="back-btn" id="back-btn">back to pnl</button>
+  </div>
+  <div class="window-body">
+    <div class="tools-grid" id="tools-grid">
+      <div class="empty-state">loading tools...</div>
+    </div>
+  </div>
+</div>
+<div class="credit">website by dani _danyal hatami</div>
+<script>
+(function(){
+const hash=localStorage.getItem('jfta_usrhash');
+if(!hash){location.href='index.html';return}
+const grid=document.getElementById('tools-grid');
+document.getElementById('back-btn').onclick=()=>location.href='pnl.html';
+function prettifyName(n){return n.replace(/[_-]+/g,' ').trim()}
+function fallbackSvg(){return 'data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#000"/><g stroke="#00ff41" stroke-width="1.5" fill="none"><rect x="18" y="18" width="64" height="64"/><line x1="18" y1="18" x2="82" y2="82"/><line x1="82" y1="18" x2="18" y2="82"/></g></svg>')}
+async function loadTools(){
+  try{
+    const res=await fetch('tools/list.json',{cache:'no-store'});
+    if(!res.ok)throw new Error('no list');
+    const data=await res.json();
+    renderTools(Array.isArray(data)?data:(data.tools||[]));
+  }catch(e){
+    grid.innerHTML='<div class="error-state">unable to read tools directory<br>place tools/list.json on server</div>';
+  }
+}
+function renderTools(tools){
+  grid.innerHTML='';
+  if(!tools||tools.length===0){grid.innerHTML='<div class="empty-state">no tools found</div>';return}
+  tools.forEach(tool=>{
+    const folder=typeof tool==='string'?tool:tool.name;
+    const imageFile=typeof tool==='string'?'preview.png':(tool.image||'preview.png');
+    if(!folder)return;
+    const card=document.createElement('div');card.className='tool-card';
+    const imgWrap=document.createElement('div');imgWrap.className='tool-image-wrap';
+    const img=document.createElement('img');img.className='tool-image';img.alt=folder;img.loading='lazy';
+    img.src='tools/'+encodeURIComponent(folder)+'/'+encodeURIComponent(imageFile);
+    const fb=fallbackSvg();
+    img.addEventListener('error',()=>{if(img.src!==fb)img.src=fb});
+    imgWrap.appendChild(img);
+    const name=document.createElement('div');name.className='tool-name';name.textContent=prettifyName(folder);
+    card.appendChild(imgWrap);card.appendChild(name);
+    card.addEventListener('click',()=>{window.location.href='tools/'+encodeURIComponent(folder)+'/index.html'});
+    grid.appendChild(card);
+  });
+}
+loadTools();
+})();
+</script>
+</body>
+</html>
